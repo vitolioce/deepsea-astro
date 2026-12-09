@@ -65,7 +65,16 @@ button:hover{filter:brightness(1.13)}
 .checks p{margin:.45rem 0 0;font-size:.85rem}
 .save{width:100%}
 .archive .delete{flex-shrink:0}
-footer{padding:1.4rem 0 0;color:var(--muted);font-size:.75rem}
+html{scroll-padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+main.wrap{padding-bottom:0}
+.catalog-hero,.footer-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem 1.25rem}
+.creator-link{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;max-width:100%;text-decoration:none;font-size:.85rem;line-height:1.25}
+.creator-link:hover{text-decoration:underline;text-underline-offset:.18em}
+.creator-link span{flex:none}
+.site-footer{margin-top:1.6rem}
+.footer-inner{padding:1rem 0;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;line-height:1.5}
+.footer-notice p{margin:0}
+.footer-notice p+p{margin-top:.25rem}
 .nav{position:fixed;z-index:5;bottom:0;left:0;right:0;background:var(--chrome);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav>div{max-width:36rem;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .nav button{border:0;border-top:2px solid transparent;background:none;min-height:3.75rem;display:grid;justify-items:center;align-content:center;gap:.2rem;font-size:.78rem;color:var(--muted)}

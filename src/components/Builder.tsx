@@ -11,6 +11,7 @@ import {initial,LIMIT,quantity,raid} from '../data/raid';
 import RaidOverview from './RaidOverview';
 import type {List} from '../data/raid';
 
+const BISHOK_STORE='https://www.myminifactory.com/profile/Bishok/store?categories=3691';
 const KEY='deepsea.raid.v1';
 const THEME_KEY='deepsea.theme.v1';
 type Theme='light'|'dark';
@@ -193,7 +194,10 @@ export default function Builder(){
    <p role="status" className="sr">{notice}</p>
    {!storage&&<p className="warning">{ui.notSaved}</p>}
    {tab==='catalogo'&&<>
-    <div className="hero"><p className="eyebrow">{ui.catalogEyebrow}</p><h1>{ui.catalog}</h1><p>{ui.catalogText}</p></div>
+    <div className="hero catalog-hero">
+     <div><p className="eyebrow">{ui.catalogEyebrow}</p><h1>{ui.catalog}</h1><p>{ui.catalogText}</p></div>
+     <a className="primary creator-link" href={BISHOK_STORE}>{ui.creatorStore}<span aria-hidden="true">&#8599;</span></a>
+    </div>
     <div className="controls">
      <label className="search">{ui.search}<input type="search" value={search} placeholder={ui.searchPlaceholder} onChange={e=>setSearch(e.target.value)}/></label>
      <label>{ui.faction}<select value={filterFaction} onChange={e=>setFilterFaction(e.target.value)}><option value="">{ui.all}</option>{(Object.keys(factions) as Faction[]).map(v=><option key={v} value={v}>{factionLabel(lang,v)}</option>)}</select></label>
@@ -244,8 +248,13 @@ export default function Builder(){
     <button className="primary" onClick={()=>openEditor()}>{ui.newList}</button>
     {saved.length===0?<p className="panel hint">{ui.emptyArchive}</p>:<ul className="cards archive">{saved.map(l=>{const r=raid(l,cards,lang);return <li key={l.id} className="card"><button className="card-open" aria-label={ui.viewList+l.name} onClick={()=>openOverview(l.id)}><span className="eyebrow">{factionLabel(lang,l.faction)}</span><strong>{l.name}</strong><span className="card-meta">{r.fp} FP · {fmt.format(r.gold)} G</span></button>{pendingDelete===l.id?<div className="confirm"><button className="ghost" onClick={()=>{setSaved(prev=>prev.filter(x=>x.id!==l.id));setDraft(d=>d.id===l.id?{...d,id:''}:d);setPendingDelete(null);}}>{ui.confirm}</button><button className="ghost" onClick={()=>setPendingDelete(null)}>{ui.cancel}</button></div>:<button className="ghost delete" onClick={()=>setPendingDelete(l.id)} aria-label={ui.deleteList+l.name}>{ui.delete}</button>}</li>;})}</ul>}
    </>}
-   <footer>{ui.footer}</footer>
   </main>
+  <footer className="wrap site-footer">
+   <div className="footer-inner">
+    <div className="footer-notice"><p>{ui.footer}</p><p>{ui.footerPermission}</p></div>
+    <a className="ghost creator-link" href={BISHOK_STORE}>{ui.creatorStore}<span aria-hidden="true">&#8599;</span></a>
+   </div>
+  </footer>
   <nav aria-label={ui.nav} className="nav"><div>{(Object.entries(modes) as [Tab,string][]).map(([t,n],i)=><button type="button" key={t} aria-current={tab===t?'page':undefined} onClick={()=>go(t)}><i aria-hidden="true">{['⌗','▤','▱'][i]}</i><span>{n}{t==='lista'&&totals.count>0?<b>{totals.count}</b>:null}</span></button>)}</div></nav>
   <input type="file" accept=".pdf,application/pdf" hidden ref={file} onChange={loadPdf}/>
   <dialog ref={dialog} onClose={()=>setCurrent(null)} aria-labelledby="card-title" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
