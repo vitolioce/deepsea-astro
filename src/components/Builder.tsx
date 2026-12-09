@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ChangeEvent, ReactNode} from 'react';
 import type {PDFDocumentProxy, RenderTask} from 'pdfjs-dist';
-import {cards,factions} from '../data/catalog';
+import {cards,factions,raidFactions,captainCanLead,isRaidFaction,matchesFaction} from '../data/catalog';
+import type {Faction} from '../data/catalog';
 import crops from '../data/crops.json';
 import type {Card} from '../data/catalog';
 import {copy,formatNumber,kindLabels,factionLabel,LANGUAGE_KEY} from '../data/i18n.ts';
@@ -14,7 +15,7 @@ const KEY='deepsea.raid.v1';
 const THEME_KEY='deepsea.theme.v1';
 type Theme='light'|'dark';
 type Tab='catalogo'|'lista'|'archivio';
-const selectable=Object.entries(factions).filter(([id])=>id!=='civil');
+const selectable=Object.entries(raidFactions);
 const sorted=[...cards].sort((a,b)=>a.name.localeCompare(b.name));
 const normalize=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
 function listValid(x:unknown):x is List {
@@ -75,6 +76,7 @@ export default function Builder(){
  const [search,setSearch]=useState('');
  const [filterFaction,setFilterFaction]=useState('');
  const [filterKind,setFilterKind]=useState('');
+ const [raidOnly,setRaidOnly]=useState(false);
  const [current,setCurrent]=useState<Card|null>(null);
  const [pendingDelete,setPendingDelete]=useState<string|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
@@ -138,7 +140,7 @@ export default function Builder(){
  useEffect(()=>()=>{if(pdf)void pdf.destroy();},[pdf]);
  const totals=useMemo(()=>raid(draft,cards,lang),[draft,lang]);
  const visible=useMemo(()=>sorted.filter(c=>(!search.trim()||normalize(c.name).includes(normalize(search)))&&
-  (!filterFaction||c.factions.some(f=>f===filterFaction))&&(!filterKind||c.kind===filterKind)),[search,filterFaction,filterKind]);
+  (!filterFaction||matchesFaction(c,filterFaction))&&(!filterKind||c.kind===filterKind)&&(!raidOnly||c.raidEligible)),[search,filterFaction,filterKind,raidOnly]);
  function focusTop(){window.scrollTo(0,0);requestAnimationFrame(()=>main.current?.focus({preventScroll:true}));}
  function go(t:Tab){setTab(t);setViewId(null);focusTop();}
  function openOverview(id:string){setViewId(id);setPendingDelete(null);focusTop();}
@@ -149,8 +151,9 @@ export default function Builder(){
   setDraft(list??initial());setNotice('');go('lista');
  }
  function change(card:Card,delta:number) {
+  if(delta>0&&!card.raidEligible)return;
   setDraft(d=>{
-   if(card.kind==='capitano')return {...d,captain:card.id,faction:card.factions.find((f):f is List['faction']=>f!=='civil')??d.faction};
+   if(card.kind==='capitano')return {...d,captain:card.id,faction:captainCanLead(card,d.faction)?d.faction:(card.factions.find(isRaidFaction)??d.faction)};
    const units=quantity(d.units,card.id,delta);
    return {...d,units,mate:!units[card.id]&&d.mate===card.id?null:d.mate};
   });
@@ -179,6 +182,10 @@ export default function Builder(){
   finally{opening.current=false;}
  }
  const selectedCaptain=cards.find(c=>c.id===draft.captain);
+ function cardStats(card:Card){
+  if(card.kind==='capitano')return ui.fpAvailable;
+  return [card.gold===null?null:fmt.format(card.gold)+' G',card.raidEligible||card.fp>0?card.fp+' FP':null].filter(Boolean).join(' · ');
+ }
  return <>
   <a className="skip" href="#content">{ui.skip}</a>
   <header className="top"><div className="top-inner"><button type="button" className="brand" onClick={()=>go('catalogo')}><span className="mark" aria-hidden="true">◈</span><span>DEEPSEA<small>SECTOR AL-IX</small></span></button><div className="top-actions"><span className="mode"><span aria-hidden="true">&#9679;</span> RAID</span><button className="ghost theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==="dark"?ui.toLight:ui.toDark}><span aria-hidden="true">{theme==="dark"?"☀":"☽"}</span><span>{theme==="dark"?ui.light:ui.dark}</span></button><select className="language-select" aria-label={ui.language} value={lang} onChange={e=>changeLanguage(e.target.value as Language)}><option value="en" lang="en">EN</option><option value="it" lang="it">IT</option></select></div></div></header>
@@ -189,15 +196,15 @@ export default function Builder(){
     <div className="hero"><p className="eyebrow">{ui.catalogEyebrow}</p><h1>{ui.catalog}</h1><p>{ui.catalogText}</p></div>
     <div className="controls">
      <label className="search">{ui.search}<input type="search" value={search} placeholder={ui.searchPlaceholder} onChange={e=>setSearch(e.target.value)}/></label>
-     <label>{ui.faction}<select value={filterFaction} onChange={e=>setFilterFaction(e.target.value)}><option value="">{ui.all}</option>{Object.entries(factions).map(([v,n])=><option key={v} value={v}>{v==='civil'?ui.civil:n}</option>)}</select></label>
+     <label>{ui.faction}<select value={filterFaction} onChange={e=>setFilterFaction(e.target.value)}><option value="">{ui.all}</option>{(Object.keys(factions) as Faction[]).map(v=><option key={v} value={v}>{factionLabel(lang,v)}</option>)}</select></label>
      <label>{ui.kind}<select value={filterKind} onChange={e=>setFilterKind(e.target.value)}><option value="">{ui.allTypes}</option>{Object.entries(label).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
     </div>
-    <div className="section-head"><p>{visible.length} {visible.length===1?ui.card:ui.cards} · {ui.pilot}</p></div>
+    <div className="section-head catalog-heading"><p>{visible.length} {visible.length===1?ui.card:ui.cards} · {ui.catalogSource}</p><label className="raid-filter"><input type="checkbox" checked={raidOnly} onChange={e=>setRaidOnly(e.target.checked)}/>{ui.raidFilter}</label></div>
     {pdfStatus&&<p className="hint" role="status">{ui[pdfStatus]}</p>}
-    {visible.length===0&&<div className="panel"><p>{ui.noResults}</p><button className="ghost" onClick={()=>{setSearch('');setFilterFaction('');setFilterKind('');}}>{ui.reset}</button></div>}
+    {visible.length===0&&<div className="panel"><p>{ui.noResults}</p><button className="ghost" onClick={()=>{setSearch('');setFilterFaction('');setFilterKind('');setRaidOnly(false);}}>{ui.reset}</button></div>}
     <ul className="cards">{visible.map(card=><li className="card" key={card.id}>
-     <button className="card-open" aria-label={ui.openCard+card.name} onClick={()=>setCurrent(card)}><span className="eyebrow">{label[card.kind]} <span aria-hidden="true">/</span> {card.factions.map(f=>factionLabel(lang,f)).join(' · ')}</span><strong>{card.name}</strong><span className="card-meta">{card.kind==='capitano'?ui.fpAvailable:fmt.format(card.gold??0)+' G · '+card.fp+' FP'}</span></button>
-     <button className="add" aria-label={(card.kind==='capitano'?ui.selectCaptain:ui.addFleet+": ")+card.name} onClick={()=>change(card,1)}>{card.kind==='capitano'&&draft.captain===card.id?'✓':(draft.units[card.id]??0)>0?'+'+draft.units[card.id]:'+'}</button>
+     <button className="card-open" aria-label={ui.openCard+card.name} onClick={()=>setCurrent(card)}><span className="eyebrow">{label[card.kind]} <span aria-hidden="true">/</span> {card.factions.map(f=>factionLabel(lang,f)).join(' · ')}</span><strong>{card.name}</strong><span className="card-meta">{cardStats(card)}{!card.raidEligible&&<span className="reference-badge">{ui.referenceOnly}</span>}</span></button>
+     {card.raidEligible&&<button className="add" aria-label={(card.kind==='capitano'?ui.selectCaptain:ui.addFleet+": ")+card.name} onClick={()=>change(card,1)}>{card.kind==='capitano'&&draft.captain===card.id?'✓':(draft.units[card.id]??0)>0?'+'+draft.units[card.id]:'+'}</button>}
     </li>)}</ul>
    </>}
    {tab==='lista'&&<>
@@ -205,8 +212,8 @@ export default function Builder(){
     <section className="totals" aria-label={ui.fleetTotals}><div><small>FLEET POWER</small><strong className={totals.fp>LIMIT?'over':''}>{totals.fp}<span> / {LIMIT} FP</span></strong></div><div><small>GOLD</small><strong>{fmt.format(totals.gold)}<span> G</span></strong></div></section>
     <div className="panel setup">
      <label>{ui.listName}<input placeholder={ui.listExample} value={draft.name} maxLength={70} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-     <label>{ui.faction}<select value={draft.faction} onChange={e=>{const f=e.target.value as List['faction'];setDraft(d=>({...d,faction:f,captain:cards.find(c=>c.id===d.captain)?.factions.includes(f)?d.captain:null}));}}>{selectable.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-     <label>{ui.captain}<select value={draft.captain??''} onChange={e=>setDraft({...draft,captain:e.target.value||null})}><option value="">{ui.choose}</option>{sorted.filter(c=>c.kind==='capitano'&&c.factions.includes(draft.faction)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <label>{ui.faction}<select value={draft.faction} onChange={e=>{const f=e.target.value as List['faction'];setDraft(d=>({...d,faction:f,captain:captainCanLead(cards.find(c=>c.id===d.captain),f)?d.captain:null}));}}>{selectable.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+     <label>{ui.captain}<select value={draft.captain??''} onChange={e=>setDraft({...draft,captain:e.target.value||null})}><option value="">{ui.choose}</option>{sorted.filter(c=>captainCanLead(c,draft.faction)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
      <label>{ui.mate}<select value={draft.mate??''} onChange={e=>setDraft({...draft,mate:e.target.value||null})}><option value="">{ui.chooseCrew}</option>{totals.rows.filter(x=>x.card.kind==='equipaggio').map(({card})=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label>
      {selectedCaptain&&<button className="ghost" onClick={()=>setCurrent(selectedCaptain)}>{ui.viewCaptain}</button>}
     </div>
@@ -235,10 +242,11 @@ export default function Builder(){
     <button className="ghost close" onClick={()=>dialog.current?.close()} aria-label={ui.closeCard}>✕</button>
     <p className="eyebrow">{label[current.kind]} / {current.factions.map(f=>factionLabel(lang,f)).join(' · ')}</p>
     <h2 id="card-title">{current.name}</h2>
-    <p className="card-meta">{current.gold===null?ui.capacity:fmt.format(current.gold)+' G · '+current.fp+' FP'} <span>· Cards.pdf, {ui.page} {current.page}</span></p>
+    <p className="card-meta">{cardStats(current)}{cardStats(current)&&' · '}<span>Cards.pdf, {ui.page} {current.page}</span></p>
     <PublishedCardImage key={current.id} card={current} lang={lang} fallback={pdf?<CardImage key={current.id} card={current} doc={pdf} lang={lang}/>:<p className="hint">{ui.missingArtwork} <button className="inline" onClick={()=>file.current?.click()}>Cards.pdf</button>. {ui.fileLocal}</p>}/>
     {pdfStatus&&!pdf&&<p role="status" className="hint">{ui[pdfStatus]}</p>}
-    {!viewing&&<button className="primary" onClick={()=>{change(current,1);dialog.current?.close();}}>{current.kind==='capitano'?ui.asCaptain:ui.addFleet}</button>}
+    {!current.raidEligible&&<p className="hint"><strong>{ui.referenceOnly}.</strong> {ui.referenceNote}</p>}
+    {!viewing&&current.raidEligible&&<button className="primary" onClick={()=>{change(current,1);dialog.current?.close();}}>{current.kind==='capitano'?ui.asCaptain:ui.addFleet}</button>}
    </article>}
   </dialog>
  </>;

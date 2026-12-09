@@ -102,3 +102,8 @@ figure.art figcaption{margin-top:.45rem}.canvas-scroll{overflow:auto;margin-top:
 @media(max-width:350px){.top-actions .mode{display:none}}
 
 .top-actions .language-select{width:auto;min-width:3.7rem;padding:.4rem;font-size:.81rem;font-weight:750}.top-actions .theme-toggle{white-space:nowrap}.top-actions .mode{flex:none}@media(max-width:420px){.top-actions .mode{display:none}}
+
+.catalog-heading{flex-wrap:wrap}
+.catalog-heading .raid-filter{display:flex;align-items:center;gap:.45rem;min-height:44px;cursor:pointer}
+.catalog-heading .raid-filter input{min-height:0;width:1.05rem;height:1.05rem;margin:0;accent-color:var(--accent)}
+.reference-badge{display:inline-block;margin-left:.45rem;font-size:.73rem;font-weight:650;color:var(--accent)}

@@ -1,3 +1,4 @@
+import {factions} from './catalog.ts';
 import type {Faction,Kind} from './catalog';
 
 export const LANGUAGE_KEY='deepsea.language.v1';
@@ -50,7 +51,7 @@ export const copy={
     "checks": "Raid checks",
     "needsFixes": "Needs attention",
     "checksOk": "Basic checks passed",
-    "checkScope": "Pilot-catalog checks only. Equipment, boarding assignments and scenario rules are not checked.",
+    "checkScope": "Basic Raid checks only. Equipment, boarding assignments and scenario rules are not checked.",
     "save": "Save list",
     "archiveEyebrow": "03 / LOCAL ARCHIVE",
     "archiveText": "Saved fleets stay in this browser.",
@@ -115,7 +116,19 @@ export const copy={
     "issueFaction": "{name}: unavailable to this faction.",
     "issueUnique": "{name}: a unique card cannot be included more than once.",
     "issueTroll": "{name}: the Lantern Clan cannot recruit Trolls.",
-    "issueUnknown": "One or more entries are not in the current catalog."
+    "issueUnknown": "One or more entries are not in the current catalog.",
+    "weapon": "Weapon",
+    "wildlife": "Wildlife",
+    "referenceRule": "Rule card",
+    "genericFaction": "Generic captains",
+    "mercenaryFaction": "Mercenaries",
+    "wildlifeFaction": "Wildlife",
+    "noFaction": "No faction",
+    "referenceOnly": "Reference only",
+    "catalogSource": "Cards.pdf collection",
+    "raidFilter": "Raid builder cards only",
+    "referenceNote": "This card stays in the catalog. Its equipment, scenario or special rules are not implemented in the Raid builder.",
+    "issueCopies": "{name}: maximum {count} copies."
   },
   "it": {
     "skip": "Vai al contenuto",
@@ -164,7 +177,7 @@ export const copy={
     "checks": "Controlli Raid",
     "needsFixes": "Da sistemare",
     "checksOk": "Controlli base OK",
-    "checkScope": "Controlli del catalogo pilota. Equipaggiamento, assegnazioni di bordo e regole scenario non sono verificati.",
+    "checkScope": "Controlli Raid di base. Equipaggiamento, assegnazioni di bordo e regole scenario non sono verificati.",
     "save": "Salva lista",
     "archiveEyebrow": "03 / ARCHIVIO LOCALE",
     "archiveText": "Le flotte salvate restano in questo browser.",
@@ -229,17 +242,31 @@ export const copy={
     "issueFaction": "{name}: non disponibile per questa fazione.",
     "issueUnique": "{name}: non puoi includere più copie di una carta unica.",
     "issueTroll": "{name}: il Lantern Clan non può reclutare Troll.",
-    "issueUnknown": "Una o più voci non sono nel catalogo corrente."
+    "issueUnknown": "Una o più voci non sono nel catalogo corrente.",
+    "weapon": "Arma",
+    "wildlife": "Fauna",
+    "referenceRule": "Carta regola",
+    "genericFaction": "Capitani generici",
+    "mercenaryFaction": "Mercenari",
+    "wildlifeFaction": "Fauna",
+    "noFaction": "Senza fazione",
+    "referenceOnly": "Solo consultazione",
+    "catalogSource": "Raccolta Cards.pdf",
+    "raidFilter": "Solo carte utilizzabili nel builder Raid",
+    "referenceNote": "La carta è consultabile. Le sue regole di equipaggiamento, scenario o reclutamento speciale non sono implementate nel builder Raid.",
+    "issueCopies": "{name}: massimo {count} copie."
   }
 } as const;
 const formats={en:new Intl.NumberFormat('en-GB'),it:new Intl.NumberFormat('it-IT')};
 export const formatNumber=(lang:Language)=>formats[lang];
 export function kindLabels(lang:Language):Record<Kind,string>{
  const ui=copy[lang];
- return {capitano:ui.captain,nave:ui.ship,equipaggio:ui.crew,veicolo:ui.vehicle};
+ return {capitano:ui.captain,nave:ui.ship,equipaggio:ui.crew,veicolo:ui.vehicle,arma:ui.weapon,fauna:ui.wildlife,regola:ui.referenceRule};
 }
 export function factionLabel(lang:Language, faction:Faction){
- return {dockers:'Dockers',cdn:'Compagnie du Nord',lantern:'Lantern Clan',fishermen:'Fishermen',civil:copy[lang].civil}[faction];
+ const ui=copy[lang];
+ const translated={civil:ui.civil,generic:ui.genericFaction,mercenary:ui.mercenaryFaction,fauna:ui.wildlifeFaction,neutral:ui.noFaction};
+ return faction in translated?translated[faction as keyof typeof translated]:factions[faction];
 }
 export function interpolate(template:string, values:Record<string,string|number>){
  return template.replace(/\{(\w+)\}/g,(_,key:string)=>String(values[key]??''));

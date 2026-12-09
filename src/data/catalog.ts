@@ -1,51 +1,31 @@
-export const factions = {dockers:'Dockers',cdn:'Compagnie du Nord',lantern:'Lantern Clan',fishermen:'Fishermen',civil:'Civili AL-IX'} as const;
+import data from './catalog-data.json' with {type:'json'};
+
+export const raidFactions = {
+ dockers:'Dockers', cdn:'Compagnie du Nord', lantern:'Lantern Clan', fishermen:'Fishermen'
+} as const;
+export type RaidFaction = keyof typeof raidFactions;
+
+export const factions = {
+ ...raidFactions, civil:'AL-IX Civilians', generic:'Generic', corbeau:'Corbeau',
+ mercenary:'Mercenaries', fauna:'Wildlife', neutral:'No faction'
+} as const;
 export type Faction = keyof typeof factions;
-export type Kind = 'capitano'|'nave'|'equipaggio'|'veicolo';
+export type Kind = 'capitano'|'nave'|'equipaggio'|'veicolo'|'fauna'|'arma'|'regola';
 export type Tag = 'unique'|'uniqueVehicle'|'armour'|'jetpack'|'onSite'|'pet'|'troll'|'mate';
-export type Card = {id:string; name:string; kind:Kind; factions:Faction[]; gold:number|null; fp:number; tags:Tag[]; page:number; row:number; col:number; wide:boolean};
-type Entry = [string,string,Kind,Faction[],number|null,number,number,number,number,Tag[]?,boolean?];
-const entries:Entry[] = [
- ['navy-deserter','Navy Deserter','capitano',['dockers'],null,0,23,0,0,[],true],
- ['smuggler','Smuggler','capitano',['dockers'],null,0,23,2,0,[],true],
- ['underdock-brawler','Underdock Brawler','capitano',['dockers'],null,0,24,1,0,[],true],
- ['cdn-captain','Captain of the Compagnie du Nord','capitano',['cdn'],null,0,22,1,0,[],true],
- ['poacher','Poacher','capitano',['fishermen'],null,0,23,1,0,[],true],
- ['son-of-tinsong','Son of Tinsong','capitano',['lantern'],null,0,24,0,0,[],true],
- ['captains-mate',"Captain’s Mate",'equipaggio',['civil'],100,0,4,0,0,['mate','unique']],
- ['pirate-docker','Pirate Docker','equipaggio',['dockers'],25,0,3,0,2],
- ['pirate-crew','Pirate Crew','equipaggio',['dockers'],40,0,3,1,0],
- ['surgeon','Surgeon','equipaggio',['civil'],80,0,3,0,0,['unique']],
- ['blades-lady','Blades Lady','equipaggio',['civil'],80,0,3,0,1,['unique']],
- ['civilian','Civilian','equipaggio',['civil'],10,0,4,0,2],
- ['cdn-agent','CDN Agent','equipaggio',['cdn'],20,0,1,0,0],
- ['cdn-pilot','CDN Pilot','equipaggio',['cdn'],40,0,1,0,2],
- ['cdn-officer','CDN Officer','equipaggio',['cdn'],80,0,1,1,0],
- ['cdn-soldier','CDN Soldier','equipaggio',['cdn'],20,0,1,2,0],
- ['cdn-voltigeur','CDN Voltigeur','equipaggio',['cdn'],75,0,1,2,1,['jetpack']],
- ['fisherman','Fisherman','equipaggio',['fishermen'],30,0,16,2,1],
- ['hunter','Hunter','equipaggio',['fishermen'],40,0,16,0,0],
- ['trainer','Trainer','equipaggio',['fishermen'],75,0,16,0,1,['unique']],
- ['elder-brother','Elder Brother','equipaggio',['lantern'],40,0,20,0,2],
- ['fei-lan','Fei Lan','equipaggio',['lantern'],40,0,20,1,2],
- ['little-brother','Little Brother','equipaggio',['lantern'],20,0,20,2,2],
- ['boat','Boat','nave',['dockers','civil'],500,5,7,0,0,[],true],
- ['lorry','Lorry','nave',['civil'],300,3,7,2,0,[],true],
- ['pirate-speedboat','Pirate Speedboat','nave',['civil'],500,5,8,0,0,[],true],
- ['mine-thrower','Mine Thrower','nave',['dockers'],900,9,8,1,0,[],true],
- ['worksite-shuttle','Worksite Shuttle','nave',['civil'],700,7,8,2,0,[],true],
- ['handling-shuttle','Handling Shuttle','nave',['civil'],500,5,9,0,0,[],true],
- ['modified-tugboat','Modified Tugboat','nave',['dockers'],900,9,9,1,0,['uniqueVehicle'],true],
- ['merchant-ship','Merchant Ship','nave',['civil'],1200,13,11,0,0,[],true],
- ['modified-chariot','Modified Chariot','veicolo',['civil'],300,3,11,1,0,[],true],
- ['pirate-combat-ship','Pirate Combat Ship','nave',['dockers'],700,15,11,2,0,['uniqueVehicle'],true],
- ['cdn-truck','CDN Truck','nave',['cdn'],300,3,2,0,0,[],true],
- ['landing-barge','Landing Barge','nave',['cdn'],900,9,2,1,0,[],true],
- ['cdn-patrol-ship','CDN Patrol Ship','nave',['cdn'],800,8,2,2,0,[],true],
- ['cdn-combat-barge','CDN Combat Barge','nave',['cdn'],1700,15,10,0,0,[],true],
- ['krakenier','Krakenier','nave',['fishermen'],1200,12,15,0,0,[],true],
- ['old-trawler','Old Trawler','nave',['civil'],800,9,15,1,0,[],true],
- ['cloud-raft','Cloud Raft','nave',['lantern'],350,3,20,0,0,[],true],
- ['delivery-truck','Delivery Truck','nave',['lantern'],500,5,20,1,0,[],true],
- ['gun-barge','Gun Barge','nave',['lantern'],1500,12,20,2,0,[],true],
-];
-export const cards:Card[] = entries.map(([id,name,kind,factions,gold,fp,page,row,col,tags=[],wide=false])=>({id,name,kind,factions,gold,fp,page,row,col,tags,wide}));
+export type Card = {
+ id:string; name:string; kind:Kind; factions:Faction[]; gold:number|null; fp:number;
+ tags:Tag[]; page:number; row:number; col:number; wide:boolean; raidEligible:boolean; maxCopies?:number;
+};
+export const cards:Card[] = data as Card[];
+
+export function isRaidFaction(faction:string):faction is RaidFaction {
+ return Object.hasOwn(raidFactions,faction);
+}
+export function captainCanLead(card:Card|undefined,faction:RaidFaction){
+ return card?.raidEligible && card.kind==='capitano' &&
+ (card.factions.includes(faction)||card.factions.includes('generic'));
+}
+export function matchesFaction(card:Card,faction:string){
+ return card.factions.some(value=>value===faction) ||
+ (isRaidFaction(faction) && Boolean(captainCanLead(card,faction)));
+}
