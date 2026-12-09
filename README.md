@@ -23,3 +23,6 @@ Il catalogo pilota in `src/data/catalog.ts` contiene 42 carte, con riferimento a
 In **Le mie liste**, apri una lista salvata per la scheda partita in sola lettura. Usa **Modifica lista** per tornare alla composizione. Il tema segue il sistema finche non scegli Chiaro o Scuro: la scelta resta nel browser.
 
 Vercel usa il preset Astro con npm ci e npm run build, output statico in dist e nessuna variabile di ambiente. Il file vercel.json imposta la cache lunga solo per gli asset Astro con hash; le carte WebP hanno cache breve con rivalidazione per permettere correzioni. Non serve un adapter SSR. Il PDF sorgente resta fuori dalla repo. Testa la build pubblicabile con npm run preview.
+
+## Interface language
+English is the default. Use EN / IT in the header to change the interface language. The preference is saved locally; original card names, artwork and saved list names are unchanged.

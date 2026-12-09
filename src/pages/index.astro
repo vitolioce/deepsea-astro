@@ -1,13 +1,17 @@
 ---
 import Builder from '../components/Builder';
+import SpeedInsights from '@vercel/speed-insights/astro';
+import Analytics from '@vercel/analytics/astro';
 import '../styles/app.css';
 ---
 <!doctype html>
-<html lang="it">
+<html lang="en">
  <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b2028" />
+  <SpeedInsights />
+  <Analytics />
   <script is:inline>
     (() => {
       let choice;
@@ -19,7 +23,7 @@ import '../styles/app.css';
       document.querySelector("meta[name=theme-color]").setAttribute("content",theme==="dark"?"#0b2028":"#f4f4eb");
     })();
   </script>
-  <meta name="description" content="Consulta le carte e prepara la tua flotta Raid di Sector AL-IX." />
+  <meta name="description" content="Browse cards and build your Raid fleet for Sector AL-IX." />
   <title>DeepSea · Sector AL-IX Raid Builder</title>
  </head>
  <body><Builder client:load /></body>
