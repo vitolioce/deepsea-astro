@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+ <linearGradient id="depth" x2="1" y2="1"><stop stop-color="#081b24"/><stop offset="1" stop-color="#163842"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#418186" stop-opacity=".55"/><stop offset="1" stop-color="#418186" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="46" height="46" patternUnits="userSpaceOnUse"><path d="M46 0H0V46" fill="none" stroke="#8abdb8" stroke-opacity=".16"/></pattern>
+</defs>
+<path fill="url(#depth)" d="M0 0h1200v630H0z"/>
+<ellipse cx="966" cy="306" rx="360" ry="322" fill="url(#glow)"/>
+<path fill="url(#grid)" d="M684 48h469v534H684z"/>
+<path d="M47 111V47h70m966 0h70v64m0 408v64h-70m-966 0H47v-64" fill="none" stroke="#749d9b" stroke-width="2"/>
+<path d="M86 439h546" fill="none" stroke="#749d9b" stroke-opacity=".5"/>
+<g transform="translate(912 310)" fill="none">
+ <circle r="188" stroke="#689496" stroke-width="2" stroke-dasharray="2 8"/>
+ <circle r="158" stroke="#689496" stroke-width="1.5"/><circle r="123" stroke="#689496" stroke-width="1"/><circle r="89" stroke="#689496" stroke-width="1"/>
+ <path d="M-199 0h398M0-199v398" stroke="#689496" stroke-width="1.2"/>
+ <path d="M0 0 148-62A160 160 0 0 0 83-137Z" fill="#ffc56d" fill-opacity=".08"/>
+ <path d="M-93-42a102 102 0 0 1 186 0m-186 84a102 102 0 0 0 186 0M-124 0h248M0 6l64-65" stroke="#ffc56d" stroke-width="11" stroke-linecap="round"/>
+ <circle cy="6" r="12" fill="#ffc56d"/><circle cx="-56" cy="-111" r="5" fill="#a5d9cd"/><circle cx="122" cy="73" r="5" fill="#a5d9cd"/>
+</g>
+<g font-family="Segoe UI, Arial, sans-serif">
+ <rect x="86" y="106" width="38" height="4" rx="2" fill="#ffc56d"/>
+ <text x="141" y="116" fill="#a5d9cd" font-size="21" font-weight="700" letter-spacing="3">SECTOR AL-IX</text>
+ <text x="80" y="285" fill="#f4f3e7" font-size="120" font-weight="800" letter-spacing="-5">DeepSea</text>
+ <text x="87" y="372" fill="#ffc56d" font-size="41" font-weight="700">Raid List Builder</text>
+ <text x="88" y="485" fill="#c6d9d9" font-size="24">Card catalog &amp; fleet builder</text>
+ <text x="88" y="532" fill="#a5bfbe" font-size="18" letter-spacing="1">Independent, unofficial companion</text>
+</g>
+</svg>

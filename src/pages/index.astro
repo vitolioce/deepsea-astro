@@ -1,8 +1,12 @@
 ---
+import Seo from '../components/Seo.astro';
 import Builder from '../components/Builder';
 import SpeedInsights from '@vercel/speed-insights/astro';
 import Analytics from '@vercel/analytics/astro';
 import '../styles/app.css';
+const title = 'DeepSea | Raid List Builder for Sector AL-IX';
+const description = 'Browse Sector AL-IX cards, build a Raid fleet, and save your lists in DeepSea, an independent, unofficial companion app.';
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 <!doctype html>
 <html lang="en">
@@ -23,8 +27,13 @@ import '../styles/app.css';
       document.querySelector("meta[name=theme-color]").setAttribute("content",theme==="dark"?"#0b2028":"#f4f4eb");
     })();
   </script>
-  <meta name="description" content="Browse cards and build your Raid fleet for Sector AL-IX." />
-  <title>DeepSea · Sector AL-IX Raid Builder</title>
+  <Seo title={title} description={description} />
  </head>
- <body><Builder client:load /></body>
+ <body itemscope itemtype="https://schema.org/WebSite" itemid={canonical + "#website"}>
+  <meta itemprop="name" content="DeepSea" />
+  <link itemprop="url" href={canonical} />
+  <meta itemprop="inLanguage" content="en" />
+  <meta itemprop="inLanguage" content="it" />
+  <Builder client:load />
+ </body>
 </html>

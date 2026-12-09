@@ -22,7 +22,13 @@ Il catalogo in `src/data/catalog-data.json` contiene 161 voci da Cards.pdf, con 
 ## Consultazione e deploy
 In **Le mie liste**, apri una lista salvata per la scheda partita in sola lettura. Usa **Modifica lista** per tornare alla composizione. Il tema segue il sistema finche non scegli Chiaro o Scuro: la scelta resta nel browser.
 
-Vercel usa il preset Astro con npm ci e npm run build, output statico in dist e nessuna variabile di ambiente. Il file vercel.json imposta la cache lunga solo per gli asset Astro con hash; le carte WebP hanno cache breve con rivalidazione per permettere correzioni. Non serve un adapter SSR. Il PDF sorgente resta fuori dalla repo. Testa la build pubblicabile con npm run preview.
+Vercel usa il preset Astro con npm ci e npm run build, output statico in dist e nessuna variabile di ambiente obbligatoria. Il file vercel.json imposta la cache lunga solo per gli asset Astro con hash; le carte WebP hanno cache breve con rivalidazione per permettere correzioni. Non serve un adapter SSR. Il PDF sorgente resta fuori dalla repo. Testa la build pubblicabile con npm run preview.
 
 ## Interface language
 English is the default. Use EN / IT in the header to change the interface language. The preference is saved locally; original card names, artwork and saved list names are unchanged.
+
+## SEO and social sharing
+
+The default canonical origin is `https://deepsea-astro.vercel.app/`. Set the optional build-time `SITE_URL` to the canonical production URL if the domain changes. Vercel Preview deployments have `noindex` and still point to the canonical production URL. EN / IT is a browser preference, not a second indexable URL.
+
+`src/components/Seo.astro` renders the page metadata, social tags and WebApplication JSON-LD. The home page also includes WebSite microdata. The favicon source is `public/favicon.svg`; the editable social cover is `design/social-card.svg` and its published export is `public/social-card.png` (1200 x 630).
