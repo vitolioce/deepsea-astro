@@ -107,3 +107,13 @@ figure.art figcaption{margin-top:.45rem}.canvas-scroll{overflow:auto;margin-top:
 .catalog-heading .raid-filter{display:flex;align-items:center;gap:.45rem;min-height:44px;cursor:pointer}
 .catalog-heading .raid-filter input{min-height:0;width:1.05rem;height:1.05rem;margin:0;accent-color:var(--accent)}
 .reference-badge{display:inline-block;margin-left:.45rem;font-size:.73rem;font-weight:650;color:var(--accent)}
+
+:root{--catalog-picked-bg:linear-gradient(112deg,#583916 0%,#3d2c20 58%,#25312e 100%);--catalog-picked-line:#eeb357;--catalog-picked-ring:#bd843c;--catalog-picked-text:#fff3dc;--catalog-picked-muted:#f1d6ae;--catalog-picked-badge:#ffcb78;--catalog-picked-badge-text:#261706}
+:root[data-theme=light]{--catalog-picked-bg:linear-gradient(112deg,#ffdf94 0%,#ffeabd 58%,#fff5dc 100%);--catalog-picked-line:#91520c;--catalog-picked-ring:#af6714;--catalog-picked-text:#291a0d;--catalog-picked-muted:#50361b;--catalog-picked-badge:#75430c;--catalog-picked-badge-text:#fff5da}
+.catalog-card-heading{display:flex;align-items:center;flex-wrap:wrap;gap:.32rem .5rem;min-width:0}
+.catalog-card.is-selected{background:var(--catalog-picked-bg);border-color:var(--catalog-picked-line);box-shadow:inset 4px 0 0 var(--catalog-picked-line),inset 0 0 0 1px var(--catalog-picked-ring);color:var(--catalog-picked-text)}
+.catalog-card.is-selected .card-meta,.catalog-card.is-selected .eyebrow{color:var(--catalog-picked-muted)}
+.catalog-card.is-selected .card-open{padding-inline-start:.6rem}
+.catalog-selection{display:inline-flex;align-items:center;gap:.3rem;max-width:100%;padding:.17rem .45rem;border-radius:4px;background:var(--catalog-picked-badge);color:var(--catalog-picked-badge-text);font-size:.72rem;font-weight:800;line-height:1.35}
+.catalog-card.is-selected .add{border-color:var(--catalog-picked-line);background:var(--catalog-picked-badge);color:var(--catalog-picked-badge-text)}
+@media(forced-colors:active){.catalog-card.is-selected{border:3px solid Highlight;box-shadow:none}.catalog-selection{border:1px solid Highlight;color:CanvasText;background:Canvas}}

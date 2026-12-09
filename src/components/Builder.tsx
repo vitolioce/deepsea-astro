@@ -202,10 +202,21 @@ export default function Builder(){
     <div className="section-head catalog-heading"><p>{visible.length} {visible.length===1?ui.card:ui.cards} · {ui.catalogSource}</p><label className="raid-filter"><input type="checkbox" checked={raidOnly} onChange={e=>setRaidOnly(e.target.checked)}/>{ui.raidFilter}</label></div>
     {pdfStatus&&<p className="hint" role="status">{ui[pdfStatus]}</p>}
     {visible.length===0&&<div className="panel"><p>{ui.noResults}</p><button className="ghost" onClick={()=>{setSearch('');setFilterFaction('');setFilterKind('');setRaidOnly(false);}}>{ui.reset}</button></div>}
-    <ul className="cards">{visible.map(card=><li className="card" key={card.id}>
-     <button className="card-open" aria-label={ui.openCard+card.name} onClick={()=>setCurrent(card)}><span className="eyebrow">{label[card.kind]} <span aria-hidden="true">/</span> {card.factions.map(f=>factionLabel(lang,f)).join(' · ')}</span><strong>{card.name}</strong><span className="card-meta">{cardStats(card)}{!card.raidEligible&&<span className="reference-badge">{ui.referenceOnly}</span>}</span></button>
-     {card.raidEligible&&<button className="add" aria-label={(card.kind==='capitano'?ui.selectCaptain:ui.addFleet+": ")+card.name} onClick={()=>change(card,1)}>{card.kind==='capitano'&&draft.captain===card.id?'✓':(draft.units[card.id]??0)>0?'+'+draft.units[card.id]:'+'}</button>}
-    </li>)}</ul>
+    <ul className="cards catalog-cards">{visible.map(card=>{
+     const isCaptain=card.kind==="capitano";
+     const captainSelected=isCaptain&&draft.captain===card.id;
+     const count=isCaptain?0:(draft.units[card.id]??0);
+     const selected=captainSelected||count>0;
+     const stateId=selected?"catalog-selection-"+card.id:undefined;
+     return <li className={selected?"card catalog-card is-selected":"card catalog-card"} key={card.id}>
+      <button className="card-open" aria-label={ui.openCard+card.name} aria-describedby={stateId} onClick={()=>setCurrent(card)}>
+       <span className="eyebrow">{label[card.kind]} <span aria-hidden="true">/</span> {card.factions.map(f=>factionLabel(lang,f)).join(" \u00b7 ")}</span>
+       <span className="catalog-card-heading"><strong>{card.name}</strong>{selected&&<span className="catalog-selection" id={stateId}><span aria-hidden="true">&#10003;</span>{captainSelected?ui.catalogCaptainSelected:ui.catalogInFleet+" "+fmt.format(count)}</span>}</span>
+       <span className="card-meta">{cardStats(card)}{!card.raidEligible&&<span className="reference-badge">{ui.referenceOnly}</span>}</span>
+      </button>
+      {card.raidEligible&&<button className="add" aria-label={(isCaptain?ui.selectCaptain:ui.addFleet+": ")+card.name} aria-describedby={stateId} onClick={()=>change(card,1)}>{captainSelected?"\u2713":"+"}</button>}
+     </li>;
+    })}</ul>
    </>}
    {tab==='lista'&&<>
     <div className="hero"><p className="eyebrow">{ui.builderEyebrow}</p><h1>{ui.listTitle}</h1><p>{ui.listText}</p></div>
