@@ -1,0 +1,25 @@
+# DeepSea · Sector AL-IX
+Prototipo italiano e mobile-first per consultare le carte e costruire flotte **Raid**. Progetto indipendente, non ufficiale.
+
+## Avvio
+Usa Node 22.13+ (Node 22 LTS consigliato).
+```sh
+npm ci
+npm run dev
+```
+`npm test` controlla il List Builder; `npm run check` controlla i tipi; `npm run build` produce il sito statico in `dist/`. Su Vercel seleziona il preset Astro, con la root del repository e Node 22. Non servono database, segreti o variabili d'ambiente.
+
+## Giro di prova
+1. Nel catalogo seleziona **Navy Deserter** come capitano e aggiungi **Boat** e **Captain’s Mate**.
+2. In Lista seleziona Captain’s Mate come Primo ufficiale. Il totale è **5 FP e 600 G**.
+3. Salva e riapri la lista da **Le mie liste**. I dati non vengono sincronizzati tra i dispositivi.
+
+## Immagini e fonti
+Le 42 schede mostrano immagini WebP ritagliate da Cards.pdf, usate con autorizzazione di Bishok e disponibili in public/cards. Il PDF sorgente resta fuori dalla repo. Se una risorsa WebP manca, la scheda consente ancora di aprire la copia locale di Cards.pdf come ripiego.
+
+Il catalogo pilota in `src/data/catalog.ts` contiene 42 carte, con riferimento a pagina e posizione. La logica Raid è separata in `src/data/raid.ts`: Manuale Base, sezione Create Your Fleet (p. 75), limite 25 FP e nessun tetto al Gold. I controlli base non sostituiscono il regolamento: in particolare non verificano configurazione delle navi, imbarco, equipaggiamento, eccezioni scenario o campagna. Il Primo ufficiale è assegnato manualmente dall'equipaggio; il builder non certifica l'idoneità del personaggio per ogni scenario. Catalogo integrale ed espansioni sono fuori da questo prototipo.
+
+## Consultazione e deploy
+In **Le mie liste**, apri una lista salvata per la scheda partita in sola lettura. Usa **Modifica lista** per tornare alla composizione. Il tema segue il sistema finche non scegli Chiaro o Scuro: la scelta resta nel browser.
+
+Vercel usa il preset Astro con npm ci e npm run build, output statico in dist e nessuna variabile di ambiente. Il file vercel.json imposta la cache lunga solo per gli asset Astro con hash; le carte WebP hanno cache breve con rivalidazione per permettere correzioni. Non serve un adapter SSR. Il PDF sorgente resta fuori dalla repo. Testa la build pubblicabile con npm run preview.
