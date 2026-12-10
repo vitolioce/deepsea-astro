@@ -25,10 +25,14 @@ In **Le mie liste**, apri una lista salvata per la scheda partita in sola lettur
 Vercel usa il preset Astro con npm ci e npm run build, output statico in dist e nessuna variabile di ambiente obbligatoria. Il file vercel.json imposta la cache lunga solo per gli asset Astro con hash; le carte WebP hanno cache breve con rivalidazione per permettere correzioni. Non serve un adapter SSR. Il PDF sorgente resta fuori dalla repo. Testa la build pubblicabile con npm run preview.
 
 ## Interface language
-English is the default. Use EN / IT in the header to change the interface language. The preference is saved locally; original card names, artwork and saved list names are unchanged.
+English is the default. Use EN / IT / FR in the header to change the interface language. The preference is saved locally; original card names, artwork and saved list names are unchanged.
 
 ## SEO and social sharing
 
-The default canonical origin is `https://deepsea-astro.vercel.app/`. Set the optional build-time `SITE_URL` to the canonical production URL if the domain changes. Vercel Preview deployments have `noindex` and still point to the canonical production URL. EN / IT is a browser preference, not a second indexable URL.
+The default canonical origin is `https://deepsea-astro.vercel.app/`. Set the optional build-time `SITE_URL` to the canonical production URL if the domain changes. Vercel Preview deployments have `noindex` and still point to the canonical production URL. EN / IT / FR is a browser preference, not a second indexable URL.
 
 `src/components/Seo.astro` renders the page metadata, social tags and WebApplication JSON-LD. The home page also includes WebSite microdata. The favicon source is `public/favicon.svg`; the editable social cover is `design/social-card.svg` and its published export is `public/social-card.png` (1200 x 630).
+
+## Frenzy
+
+Use the list mode selector in Fleet or Catalog. Frenzy accepts all unit and equipment profiles, adds wildlife alongside ships and vehicles, and shows equipment separately in the match sheet. FP and Gold are totals from the catalog, with no Raid caps or eligibility checks; equipment is listed separately and is not assigned to a specific ship. The two rules-only cards remain reference material. Older lists still open as Raid, and switching back to Raid never discards Frenzy-only entries.

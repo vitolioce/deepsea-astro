@@ -3,22 +3,41 @@ import type { Card, RaidFaction, Tag } from './catalog';
 import {copy, interpolate} from './i18n.ts';
 import type {Language} from './i18n.ts';
 export const LIMIT = 25;
-export type List = {id:string; name:string; faction:RaidFaction; captain:string|null; mate:string|null; units:Record<string,number>};
+export type ListMode = 'raid'|'frenzy';
+export type List = {mode?:ListMode; id:string; name:string; faction:RaidFaction; captain:string|null; mate:string|null; units:Record<string,number>};
 export const initial = ():List => ({id:'',name:'',faction:'dockers',captain:null,mate:null,units:{}});
 export const quantity = (units:List['units'], id:string, change:number) => {
  const next={...units}; const amount=(Object.hasOwn(units,id)?units[id]:0)+change;
  if(amount<=0) delete next[id]; else next[id]=Math.min(999,amount);
  return next;
 };
+export const listMode = (list:List):ListMode => list.mode ?? 'raid';
+export function canAddCard(card:Card,mode:ListMode){
+ return card.kind!=='regola' && (mode==='frenzy'||card.raidEligible);
+}
+export function canUseRaid(list:List,catalog:Card[]){
+ const lookup=new Map(catalog.map(card=>[card.id,card]));
+ return Object.keys(list.units).every(id=>{const card=lookup.get(id);return !!card&&card.kind!=='capitano'&&canAddCard(card,'raid');});
+}
+function summarize(list:List,catalog:Card[],mode:ListMode){
+ const lookup=new Map(catalog.map(c=>[c.id,c]));
+ const rows=Object.entries(list.units).flatMap(([id,qty])=>{
+  const card=lookup.get(id);
+  return card&&Number.isInteger(qty)&&qty>0&&card.kind!=='capitano'&&canAddCard(card,mode)?[{card,qty}]:[];
+ });
+ const fp=rows.reduce((sum,{card,qty})=>sum+card.fp*qty,0);
+ const gold=rows.reduce((sum,{card,qty})=>sum+(card.gold??0)*qty,0);
+ const count=rows.reduce((sum,{qty})=>sum+qty,0);
+ return {rows,fp,gold,count};
+}
+export function fleet(list:List,catalog:Card[],lang:Language='it'){
+ return listMode(list)==='frenzy'?{...summarize(list,catalog,'frenzy'),issues:[] as string[]}:raid(list,catalog,lang);
+}
 export function raid(list:List, catalog:Card[], lang:Language='it') {
  const ui=copy[lang];
- const lookup=new Map(catalog.map(c=>[c.id,c]));
- const rows=Object.entries(list.units).flatMap(([id,qty])=>{const card=lookup.get(id);return card&&Number.isInteger(qty)&&qty>0 && card.raidEligible && card.kind!=='capitano' ? [{card,qty}] : [];});
- const captain=list.captain ? lookup.get(list.captain) : undefined;
- const mate=list.mate ? lookup.get(list.mate) : undefined;
- const gold=rows.reduce((sum,{card,qty})=>sum+(card.gold??0)*qty,0);
- const fp=rows.reduce((sum,{card,qty})=>sum+card.fp*qty,0);
- const count=rows.reduce((sum,{qty})=>sum+qty,0);
+ const {rows,fp,gold,count}=summarize(list,catalog,'raid');
+ const captain=catalog.find(card=>card.id===list.captain);
+ const mate=catalog.find(card=>card.id===list.mate);
  const issues:string[]=[];
  if(!captain||captain.kind!=='capitano') issues.push(ui.issueCaptain);
  else if(!captainCanLead(captain,list.faction)) issues.push(ui.issueCaptainFaction);

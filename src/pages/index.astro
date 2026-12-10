@@ -1,4 +1,5 @@
 ---
+import {LANGUAGES} from '../data/i18n';
 import Seo from '../components/Seo.astro';
 import Builder from '../components/Builder';
 import SpeedInsights from '@vercel/speed-insights/astro';
@@ -32,8 +33,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
  <body itemscope itemtype="https://schema.org/WebSite" itemid={canonical + "#website"}>
   <meta itemprop="name" content="DeepSea" />
   <link itemprop="url" href={canonical} />
-  <meta itemprop="inLanguage" content="en" />
-  <meta itemprop="inLanguage" content="it" />
+  {LANGUAGES.map(language=><meta itemprop="inLanguage" content={language} />)}
   <Builder client:load />
  </body>
 </html>

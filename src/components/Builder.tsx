@@ -5,11 +5,11 @@ import {cards,factions,raidFactions,captainCanLead,isRaidFaction,matchesFaction}
 import type {Faction} from '../data/catalog';
 import crops from '../data/crops.json';
 import type {Card} from '../data/catalog';
-import {copy,formatNumber,kindLabels,factionLabel,LANGUAGE_KEY} from '../data/i18n.ts';
+import {copy,formatNumber,kindLabels,factionLabel,LANGUAGE_KEY,LANGUAGES,isLanguage} from '../data/i18n.ts';
 import type {Language} from '../data/i18n.ts';
-import {initial,LIMIT,quantity,raid} from '../data/raid';
+import {initial,LIMIT,quantity,fleet,listMode,canAddCard,canUseRaid} from '../data/raid';
 import RaidOverview from './RaidOverview';
-import type {List} from '../data/raid';
+import type {List,ListMode} from '../data/raid';
 
 const BISHOK_STORE='https://www.myminifactory.com/profile/Bishok/store?categories=3691';
 const KEY='deepsea.raid.v1';
@@ -23,7 +23,7 @@ const normalize=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toL
 function listValid(x:unknown):x is List {
  if(!x||typeof x!=='object')return false;
  const a=x as List;
- return typeof a.id==='string'&&typeof a.name==='string'&&selectable.some(([id])=>id===a.faction)&&
+ return (a.mode===undefined||a.mode==='raid'||a.mode==='frenzy')&&typeof a.id==='string'&&typeof a.name==='string'&&selectable.some(([id])=>id===a.faction)&&
  (a.captain===null||typeof a.captain==='string')&&(a.mate===null||typeof a.mate==='string')&&
  a.units!=null&&typeof a.units==='object'&&!Array.isArray(a.units)&&Object.entries(a.units).every(([id,n])=>cards.some(c=>c.id===id)&&Number.isInteger(n)&&n>0&&n<=999);
 }
@@ -78,6 +78,7 @@ export default function Builder(){
  const [saved,setSaved]=useState<List[]>([]);
  const [ready,setReady]=useState(false);
  const [notice,setNotice]=useState('');
+ const [modeBlocked,setModeBlocked]=useState(false);
  const [storage,setStorage]=useState(true);
  const [search,setSearch]=useState('');
  const [filterFaction,setFilterFaction]=useState('');
@@ -102,7 +103,7 @@ export default function Builder(){
  const viewing=tab==='archivio'?saved.find(list=>list.id===viewId):undefined;
  useEffect(()=>{
   let preferred:Language='en';
-  try { if(localStorage.getItem(LANGUAGE_KEY)==='it')preferred='it'; } catch {}
+  try { const stored=localStorage.getItem(LANGUAGE_KEY);if(isLanguage(stored))preferred=stored; } catch {}
   setLang(preferred);
   document.documentElement.lang=preferred;
  },[]);
@@ -151,9 +152,11 @@ export default function Builder(){
   if(current&&el){if(!el.open)el.showModal();el.scrollTop=0;}
  },[current]);
  useEffect(()=>()=>{if(pdf)void pdf.destroy();},[pdf]);
- const totals=useMemo(()=>raid(draft,cards,lang),[draft,lang]);
+ const mode=listMode(draft);
+ const frenzy=mode==='frenzy';
+ const totals=useMemo(()=>fleet(draft,cards,lang),[draft,lang]);
  const visible=useMemo(()=>sorted.filter(c=>(!search.trim()||normalize(c.name).includes(normalize(search)))&&
-  (!filterFaction||matchesFaction(c,filterFaction))&&(!filterKind||c.kind===filterKind)&&(!raidOnly||c.raidEligible)),[search,filterFaction,filterKind,raidOnly]);
+  (!filterFaction||matchesFaction(c,filterFaction))&&(!filterKind||c.kind===filterKind)&&(frenzy||!raidOnly||c.raidEligible)),[search,filterFaction,filterKind,raidOnly,frenzy]);
  function focusTop(){window.scrollTo(0,0);requestAnimationFrame(()=>main.current?.focus({preventScroll:true}));}
  function go(t:Tab){setTab(t);setViewId(null);focusTop();}
  function openListCard(card:Card, sequence:Card[]){setCardSequence(sequence);setCurrent(card);}
@@ -178,22 +181,30 @@ export default function Builder(){
  }
  function openOverview(id:string){setViewId(id);setPendingDelete(null);focusTop();}
  function openEditor(list?:List){
+  setModeBlocked(false);
   if(list && list.id===draft.id){setNotice('');go('lista');return;}
   const baseline=saved.find(item=>item.id===draft.id)??initial();
   if(JSON.stringify(draft)!==JSON.stringify(baseline) && !window.confirm(ui.discard))return;
   setDraft(list??initial());setNotice('');go('lista');
  }
+ function changeMode(value:ListMode){
+  if(value==='raid'&&(!canUseRaid(draft,cards)||(draft.captain&&!captainCanLead(cards.find(c=>c.id===draft.captain),draft.faction)))){setModeBlocked(true);return;}
+  setModeBlocked(false);
+  setNotice('');
+  setDraft(d=>({...d,mode:value==='raid'?undefined:value}));
+ }
  function change(card:Card,delta:number) {
-  if(delta>0&&!card.raidEligible)return;
+  if(delta>0&&!canAddCard(card,mode))return;
+  setModeBlocked(false);
   setDraft(d=>{
-   if(card.kind==='capitano')return {...d,captain:card.id,faction:captainCanLead(card,d.faction)?d.faction:(card.factions.find(isRaidFaction)??d.faction)};
+   if(card.kind==='capitano')return {...d,captain:card.id,faction:frenzy||captainCanLead(card,d.faction)?d.faction:(card.factions.find(isRaidFaction)??d.faction)};
    const units=quantity(d.units,card.id,delta);
    return {...d,units,mate:!units[card.id]&&d.mate===card.id?null:d.mate};
   });
   setNotice(delta>0?(card.kind==='capitano'?ui.captainSelected:ui.added)+card.name:ui.removed+card.name);
  }
  function save(){
-  const name=draft.name.trim()||ui.defaultName+(saved.length+1);
+  const name=draft.name.trim()||(frenzy?ui.frenzyDefaultName:ui.defaultName)+(saved.length+1);
   const next={...draft,name,id:draft.id||crypto.randomUUID()};
   setDraft(next);setSaved(prev=>[next,...prev.filter(x=>x.id!==next.id)]);
   setNotice(storage?ui.saved:ui.memoryOnly);
@@ -216,12 +227,14 @@ export default function Builder(){
  }
  const selectedCaptain=cards.find(c=>c.id===draft.captain);
  function cardStats(card:Card){
-  if(card.kind==='capitano')return ui.fpAvailable;
+  if(card.kind==='capitano')return frenzy?'':ui.fpAvailable;
   return [card.gold===null?null:fmt.format(card.gold)+' G',card.raidEligible||card.fp>0?card.fp+' FP':null].filter(Boolean).join(' · ');
  }
+ const modeControl=<div className="panel fleet-format"><label>{ui.listMode}<select className="mode-select" value={mode} onChange={e=>changeMode(e.target.value as ListMode)}><option value="raid">Raid</option><option value="frenzy">Frenzy</option></select></label><p className="hint">{frenzy?ui.frenzyHelp:ui.raidModeHelp}</p>{modeBlocked&&<p role="alert" className="hint warning">{ui.frenzySwitchBlocked}</p>}</div>;
+ const unavailableLabel=(card:Card)=>card.kind==='regola'?ui.referenceOnly:ui.frenzyOnly;
  return <>
   <a className="skip" href="#content">{ui.skip}</a>
-  <header className="top"><div className="top-inner"><button type="button" className="brand" onClick={()=>go(HOME_TAB)}><span className="mark" aria-hidden="true">◈</span><span>DEEPSEA<small>SECTOR AL-IX</small></span></button><div className="top-actions"><span className="mode"><span aria-hidden="true">&#9679;</span> RAID</span><button className="ghost theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==="dark"?ui.toLight:ui.toDark}><span aria-hidden="true">{theme==="dark"?"☀":"☽"}</span><span>{theme==="dark"?ui.light:ui.dark}</span></button><select className="language-select" aria-label={ui.language} value={lang} onChange={e=>changeLanguage(e.target.value as Language)}><option value="en" lang="en">EN</option><option value="it" lang="it">IT</option></select></div></div></header>
+  <header className="top"><div className="top-inner"><button type="button" className="brand" onClick={()=>go(HOME_TAB)}><span className="mark" aria-hidden="true">◈</span><span>DEEPSEA<small>SECTOR AL-IX</small></span></button><div className="top-actions"><span className="mode"><span aria-hidden="true">&#9679;</span> {listMode(viewing??draft).toUpperCase()}</span><button className="ghost theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==="dark"?ui.toLight:ui.toDark}><span aria-hidden="true">{theme==="dark"?"☀":"☽"}</span><span>{theme==="dark"?ui.light:ui.dark}</span></button><select className="language-select" aria-label={ui.language} value={lang} onChange={e=>changeLanguage(e.target.value as Language)}>{LANGUAGES.map(language=><option key={language} value={language} lang={language}>{language.toUpperCase()}</option>)}</select></div></div></header>
   <main id="content" className="wrap" tabIndex={-1} ref={main}>
    <p role="status" className="sr">{notice}</p>
    {!storage&&<p className="warning">{ui.notSaved}</p>}
@@ -230,12 +243,13 @@ export default function Builder(){
      <div><p className="eyebrow">{ui.catalogEyebrow}</p><h1>{ui.catalog}</h1><p>{ui.catalogText}</p></div>
      <a className="primary creator-link" href={BISHOK_STORE}>{ui.creatorStore}<span aria-hidden="true">&#8599;</span></a>
     </div>
+    {modeControl}
     <div className="controls">
      <label className="search">{ui.search}<input type="search" value={search} placeholder={ui.searchPlaceholder} onChange={e=>setSearch(e.target.value)}/></label>
      <label>{ui.faction}<select value={filterFaction} onChange={e=>setFilterFaction(e.target.value)}><option value="">{ui.all}</option>{(Object.keys(factions) as Faction[]).map(v=><option key={v} value={v}>{factionLabel(lang,v)}</option>)}</select></label>
      <label>{ui.kind}<select value={filterKind} onChange={e=>setFilterKind(e.target.value)}><option value="">{ui.allTypes}</option>{Object.entries(label).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
     </div>
-    <div className="section-head catalog-heading"><p>{visible.length} {visible.length===1?ui.card:ui.cards} · {ui.catalogSource}</p><label className="raid-filter"><input type="checkbox" checked={raidOnly} onChange={e=>setRaidOnly(e.target.checked)}/>{ui.raidFilter}</label></div>
+    <div className="section-head catalog-heading"><p>{visible.length} {visible.length===1?ui.card:ui.cards} · {ui.catalogSource}</p>{!frenzy&&<label className="raid-filter"><input type="checkbox" checked={raidOnly} onChange={e=>setRaidOnly(e.target.checked)}/>{ui.raidFilter}</label>}</div>
     {pdfStatus&&<p className="hint" role="status">{ui[pdfStatus]}</p>}
     {visible.length===0&&<div className="panel"><p>{ui.noResults}</p><button className="ghost" onClick={()=>{setSearch('');setFilterFaction('');setFilterKind('');setRaidOnly(false);}}>{ui.reset}</button></div>}
     <ul className="cards catalog-cards">{visible.map(card=>{
@@ -248,37 +262,38 @@ export default function Builder(){
       <button className="card-open" aria-label={ui.openCard+card.name} aria-describedby={stateId} onClick={()=>setCurrent(card)}>
        <span className="eyebrow">{label[card.kind]} <span aria-hidden="true">/</span> {card.factions.map(f=>factionLabel(lang,f)).join(" \u00b7 ")}</span>
        <span className="catalog-card-heading"><strong>{card.name}</strong>{selected&&<span className="catalog-selection" id={stateId}><span aria-hidden="true">&#10003;</span>{captainSelected?ui.catalogCaptainSelected:ui.catalogInFleet+" "+fmt.format(count)}</span>}</span>
-       <span className="card-meta">{cardStats(card)}{!card.raidEligible&&<span className="reference-badge">{ui.referenceOnly}</span>}</span>
+       <span className="card-meta">{cardStats(card)}{!canAddCard(card,mode)&&<span className="reference-badge">{unavailableLabel(card)}</span>}</span>
       </button>
-      {card.raidEligible&&<button className="add" aria-label={(isCaptain?ui.selectCaptain:ui.addFleet+": ")+card.name} aria-describedby={stateId} onClick={()=>change(card,1)}>{captainSelected?"\u2713":"+"}</button>}
+      {canAddCard(card,mode)&&<button className="add" aria-label={(isCaptain?ui.selectCaptain:ui.addFleet+": ")+card.name} aria-describedby={stateId} onClick={()=>change(card,1)}>{captainSelected?"\u2713":"+"}</button>}
      </li>;
     })}</ul>
    </>}
    {tab==='lista'&&<>
-    <div className="hero"><p className="eyebrow">{ui.builderEyebrow}</p><h1>{ui.listTitle}</h1><p>{ui.listText}</p></div>
-    <section className="totals" aria-label={ui.fleetTotals}><div><small>FLEET POWER</small><strong className={totals.fp>LIMIT?'over':''}>{totals.fp}<span> / {LIMIT} FP</span></strong></div><div><small>GOLD</small><strong>{fmt.format(totals.gold)}<span> G</span></strong></div></section>
+    <div className="hero"><p className="eyebrow">{ui.builderEyebrow}</p><h1>{frenzy?ui.frenzyTitle:ui.listTitle}</h1><p>{frenzy?ui.frenzyHelp:ui.listText}</p></div>
+    {modeControl}
+    <section className="totals" aria-label={ui.fleetTotals}><div><small>{ui.fleetPower}</small><strong className={!frenzy&&totals.fp>LIMIT?'over':''}>{totals.fp}<span>{!frenzy&&<> / {LIMIT}</>} FP</span></strong></div><div><small>{ui.goldLabel}</small><strong>{fmt.format(totals.gold)}<span> G</span></strong></div></section>
     <div className="panel setup">
      <label>{ui.listName}<input placeholder={ui.listExample} value={draft.name} maxLength={70} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-     <label>{ui.faction}<select value={draft.faction} onChange={e=>{const f=e.target.value as List['faction'];setDraft(d=>({...d,faction:f,captain:captainCanLead(cards.find(c=>c.id===d.captain),f)?d.captain:null}));}}>{selectable.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-     <label>{ui.captain}<select value={draft.captain??''} onChange={e=>setDraft({...draft,captain:e.target.value||null})}><option value="">{ui.choose}</option>{sorted.filter(c=>captainCanLead(c,draft.faction)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <label>{ui.faction}<select value={draft.faction} onChange={e=>{const f=e.target.value as List['faction'];setDraft(d=>({...d,faction:f,captain:frenzy||captainCanLead(cards.find(c=>c.id===d.captain),f)?d.captain:null}));}}>{selectable.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+     <label>{ui.captain}<select value={draft.captain??''} onChange={e=>setDraft({...draft,captain:e.target.value||null})}><option value="">{ui.choose}</option>{sorted.filter(c=>frenzy?c.kind==='capitano':captainCanLead(c,draft.faction)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
      <label>{ui.mate}<select value={draft.mate??''} onChange={e=>setDraft({...draft,mate:e.target.value||null})}><option value="">{ui.chooseCrew}</option>{totals.rows.filter(x=>x.card.kind==='equipaggio').map(({card})=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label>
      {selectedCaptain&&<button className="ghost" onClick={()=>setCurrent(selectedCaptain)}>{ui.viewCaptain}</button>}
     </div>
     <div className="section-head"><h2>{ui.roster} <span>{totals.count}</span></h2><button className="ghost" onClick={()=>go('catalogo')}>{ui.fromCatalog}</button></div>
     {totals.rows.length===0?<p className="panel hint">{ui.emptyFleet}</p>:
     <ul className="cards fleet">{totals.rows.map(({card,qty})=><li className="card" key={card.id}><button className="card-open" onClick={()=>setCurrent(card)}><span className="eyebrow">{label[card.kind]}{draft.mate===card.id?' / '+ui.mate:''}</span><strong>{card.name}</strong><span className="card-meta">{fmt.format((card.gold??0)*qty)} G · {card.fp*qty} FP</span></button><div className="stepper"><button className="ghost" aria-label={ui.removeCopy+card.name} onClick={()=>change(card,-1)}>−</button><span>{qty}</span><button className="ghost" aria-label={ui.addCopy+card.name} onClick={()=>change(card,1)}>+</button></div></li>)}</ul>}
-    <section className={'panel checks '+(totals.issues.length?'warning':'success')} aria-label={ui.checks}>
+    {!frenzy&&<section className={'panel checks '+(totals.issues.length?'warning':'success')} aria-label={ui.checks}>
      <h2>{totals.issues.length?ui.needsFixes:ui.checksOk}</h2>
      {totals.issues.length>0&&<ul>{totals.issues.map(i=><li key={i}>{i}</li>)}</ul>}
      <p>{ui.checkScope}</p>
-    </section>
+    </section>}
     <button className="primary save" disabled={!ready} onClick={save}>{ui.save}</button>{notice&&<p className="hint">{notice}</p>}
    </>}
    {viewing&&<RaidOverview list={viewing} lang={lang} onBack={()=>go('archivio')} onEdit={()=>openEditor(viewing)} onCard={openListCard}/>}
    {tab==='archivio'&&!viewing&&<>
     <div className="hero"><p className="eyebrow">{ui.archiveEyebrow}</p><h1>{ui.archive}</h1><p>{ui.archiveText}</p></div>
     <button className="primary" onClick={()=>openEditor()}>{ui.newList}</button>
-    {saved.length===0?<p className="panel hint">{ui.emptyArchive}</p>:<ul className="cards archive">{saved.map(l=>{const r=raid(l,cards,lang);return <li key={l.id} className="card"><button className="card-open" aria-label={ui.viewList+l.name} onClick={()=>openOverview(l.id)}><span className="eyebrow">{factionLabel(lang,l.faction)}</span><strong>{l.name}</strong><span className="card-meta">{r.fp} FP · {fmt.format(r.gold)} G</span></button>{pendingDelete===l.id?<div className="confirm"><button className="ghost" onClick={()=>{setSaved(prev=>prev.filter(x=>x.id!==l.id));setDraft(d=>d.id===l.id?{...d,id:''}:d);setPendingDelete(null);}}>{ui.confirm}</button><button className="ghost" onClick={()=>setPendingDelete(null)}>{ui.cancel}</button></div>:<button className="ghost delete" onClick={()=>setPendingDelete(l.id)} aria-label={ui.deleteList+l.name}>{ui.delete}</button>}</li>;})}</ul>}
+    {saved.length===0?<p className="panel hint">{ui.emptyArchive}</p>:<ul className="cards archive">{saved.map(l=>{const r=fleet(l,cards,lang);return <li key={l.id} className="card"><button className="card-open" aria-label={ui.viewList+l.name} onClick={()=>openOverview(l.id)}><span className="eyebrow">{listMode(l)==='frenzy'?'Frenzy':'Raid'} &middot; {factionLabel(lang,l.faction)}</span><strong>{l.name}</strong><span className="card-meta">{r.fp} FP · {fmt.format(r.gold)} G</span></button>{pendingDelete===l.id?<div className="confirm"><button className="ghost" onClick={()=>{setSaved(prev=>prev.filter(x=>x.id!==l.id));setDraft(d=>d.id===l.id?{...d,id:''}:d);setPendingDelete(null);}}>{ui.confirm}</button><button className="ghost" onClick={()=>setPendingDelete(null)}>{ui.cancel}</button></div>:<button className="ghost delete" onClick={()=>setPendingDelete(l.id)} aria-label={ui.deleteList+l.name}>{ui.delete}</button>}</li>;})}</ul>}
    </>}
   </main>
   <footer className="wrap site-footer">
@@ -302,8 +317,8 @@ export default function Builder(){
     <p className="card-meta">{cardStats(current)}{cardStats(current)&&' · '}<span>Cards.pdf, {ui.page} {current.page}</span></p>
     <PublishedCardImage key={current.id} card={current} lang={lang} fallback={pdf?<CardImage key={current.id} card={current} doc={pdf} lang={lang}/>:<p className="hint">{ui.missingArtwork} <button className="inline" onClick={()=>file.current?.click()}>Cards.pdf</button>. {ui.fileLocal}</p>}/>
     {pdfStatus&&!pdf&&<p role="status" className="hint">{ui[pdfStatus]}</p>}
-    {!current.raidEligible&&<p className="hint"><strong>{ui.referenceOnly}.</strong> {ui.referenceNote}</p>}
-    {!viewing&&current.raidEligible&&<button className="primary" onClick={()=>{change(current,1);dialog.current?.close();}}>{current.kind==='capitano'?ui.asCaptain:ui.addFleet}</button>}
+    {!viewing&&!canAddCard(current,mode)&&<p className="hint"><strong>{unavailableLabel(current)}.</strong> {current.kind==='regola'?ui.referenceNote:ui.frenzyHelp}</p>}
+    {!viewing&&canAddCard(current,mode)&&<button className="primary" onClick={()=>{change(current,1);dialog.current?.close();}}>{current.kind==='capitano'?ui.asCaptain:ui.addFleet}</button>}
    </article>}
   </dialog>
  </>;

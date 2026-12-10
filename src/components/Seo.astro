@@ -1,4 +1,6 @@
 ---
+import {LANGUAGES} from '../data/i18n';
+
 interface Props {
  title: string;
  description: string;
@@ -20,7 +22,7 @@ const structuredData = {
  image,
  applicationCategory: "GameApplication",
  browserRequirements: "Requires JavaScript and a modern web browser.",
- inLanguage: ["en", "it"],
+ inLanguage: LANGUAGES,
  isAccessibleForFree: true,
 };
 const json = JSON.stringify(structuredData).replace(/</g, "\\u003c");

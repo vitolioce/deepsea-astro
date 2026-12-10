@@ -130,3 +130,6 @@ figure.art figcaption{margin-top:.45rem}.canvas-scroll{overflow:auto;margin-top:
 .swipe-cards:not(:has(.art.zoom)){touch-action:pan-y pinch-zoom}
 .card-browse{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;margin:.75rem 0;text-align:center;color:var(--muted);font-size:.875rem}
 .card-browse button[aria-disabled=true]{opacity:.5;cursor:default;filter:none}
+
+.fleet-format{display:flex;flex-wrap:wrap;align-items:end;gap:.45rem 1rem;margin-bottom:.75rem}
+.fleet-format label{flex:0 1 11rem}.fleet-format p{flex:1 1 15rem;margin:0}.fleet-format [role=alert]{flex-basis:100%}
