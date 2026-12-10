@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import type {ChangeEvent, ReactNode} from 'react';
+import type {ChangeEvent, ReactNode, TouchEvent} from 'react';
 import type {PDFDocumentProxy, RenderTask} from 'pdfjs-dist';
 import {cards,factions,raidFactions,captainCanLead,isRaidFaction,matchesFaction} from '../data/catalog';
 import type {Faction} from '../data/catalog';
@@ -16,6 +16,7 @@ const KEY='deepsea.raid.v1';
 const THEME_KEY='deepsea.theme.v1';
 type Theme='light'|'dark';
 type Tab='catalogo'|'lista'|'archivio';
+const HOME_TAB:Tab='archivio';
 const selectable=Object.entries(raidFactions);
 const sorted=[...cards].sort((a,b)=>a.name.localeCompare(b.name));
 const normalize=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
@@ -67,8 +68,12 @@ export default function Builder(){
  const ui=copy[lang];
  const label=kindLabels(lang);
  const fmt=formatNumber(lang);
- const modes:Record<Tab,string>={catalogo:ui.catalog,lista:ui.list,archivio:ui.archive};
- const [tab,setTab]=useState<Tab>('catalogo');
+ const modes=[
+  {tab:'archivio',label:ui.archive,icon:'▱'},
+  {tab:'lista',label:ui.list,icon:'▤'},
+  {tab:'catalogo',label:ui.catalog,icon:'⌗'},
+ ] as const;
+ const [tab,setTab]=useState<Tab>(HOME_TAB);
  const [draft,setDraft]=useState<List>(initial);
  const [saved,setSaved]=useState<List[]>([]);
  const [ready,setReady]=useState(false);
@@ -79,6 +84,12 @@ export default function Builder(){
  const [filterKind,setFilterKind]=useState('');
  const [raidOnly,setRaidOnly]=useState(false);
  const [current,setCurrent]=useState<Card|null>(null);
+ const [cardSequence,setCardSequence]=useState<Card[]>([]);
+ const touchStart=useRef<{id:number;x:number;y:number}|null>(null);
+ const cardIndex=cardSequence.findIndex(card=>card.id===current?.id);
+ const canBrowse=cardIndex>=0&&cardSequence.length>1;
+ const previous=canBrowse?cardSequence[cardIndex-1]:undefined;
+ const next=canBrowse?cardSequence[cardIndex+1]:undefined;
  const [pendingDelete,setPendingDelete]=useState<string|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const main=useRef<HTMLElement>(null);
@@ -136,7 +147,8 @@ export default function Builder(){
   catch{setStorage(false);}
  },[draft,saved,ready]);
  useEffect(()=>{
-  const el=dialog.current;if(current&&el&&!el.open)el.showModal();
+  const el=dialog.current;
+  if(current&&el){if(!el.open)el.showModal();el.scrollTop=0;}
  },[current]);
  useEffect(()=>()=>{if(pdf)void pdf.destroy();},[pdf]);
  const totals=useMemo(()=>raid(draft,cards,lang),[draft,lang]);
@@ -144,6 +156,26 @@ export default function Builder(){
   (!filterFaction||matchesFaction(c,filterFaction))&&(!filterKind||c.kind===filterKind)&&(!raidOnly||c.raidEligible)),[search,filterFaction,filterKind,raidOnly]);
  function focusTop(){window.scrollTo(0,0);requestAnimationFrame(()=>main.current?.focus({preventScroll:true}));}
  function go(t:Tab){setTab(t);setViewId(null);focusTop();}
+ function openListCard(card:Card, sequence:Card[]){setCardSequence(sequence);setCurrent(card);}
+ function closeCard(){touchStart.current=null;setCardSequence([]);setCurrent(null);}
+ function beginSwipe(e:TouchEvent<HTMLElement>){
+  touchStart.current=null;
+  if(!canBrowse||e.touches.length!==1||e.currentTarget.querySelector('.art.zoom')||
+   (e.target instanceof Element&&e.target.closest('button,a,input,select,textarea')))return;
+  const point=e.touches[0];
+  touchStart.current={id:point.identifier,x:point.clientX,y:point.clientY};
+ }
+ function endSwipe(e:TouchEvent<HTMLElement>){
+  const start=touchStart.current;
+  touchStart.current=null;
+  if(!start||e.touches.length!==0)return;
+  const end=Array.from(e.changedTouches).find(point=>point.identifier===start.id);
+  if(!end)return;
+  const dx=end.clientX-start.x,dy=end.clientY-start.y;
+  if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const neighbor=dx<0?next:previous;
+  if(neighbor)setCurrent(neighbor);
+ }
  function openOverview(id:string){setViewId(id);setPendingDelete(null);focusTop();}
  function openEditor(list?:List){
   if(list && list.id===draft.id){setNotice('');go('lista');return;}
@@ -189,7 +221,7 @@ export default function Builder(){
  }
  return <>
   <a className="skip" href="#content">{ui.skip}</a>
-  <header className="top"><div className="top-inner"><button type="button" className="brand" onClick={()=>go('catalogo')}><span className="mark" aria-hidden="true">◈</span><span>DEEPSEA<small>SECTOR AL-IX</small></span></button><div className="top-actions"><span className="mode"><span aria-hidden="true">&#9679;</span> RAID</span><button className="ghost theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==="dark"?ui.toLight:ui.toDark}><span aria-hidden="true">{theme==="dark"?"☀":"☽"}</span><span>{theme==="dark"?ui.light:ui.dark}</span></button><select className="language-select" aria-label={ui.language} value={lang} onChange={e=>changeLanguage(e.target.value as Language)}><option value="en" lang="en">EN</option><option value="it" lang="it">IT</option></select></div></div></header>
+  <header className="top"><div className="top-inner"><button type="button" className="brand" onClick={()=>go(HOME_TAB)}><span className="mark" aria-hidden="true">◈</span><span>DEEPSEA<small>SECTOR AL-IX</small></span></button><div className="top-actions"><span className="mode"><span aria-hidden="true">&#9679;</span> RAID</span><button className="ghost theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==="dark"?ui.toLight:ui.toDark}><span aria-hidden="true">{theme==="dark"?"☀":"☽"}</span><span>{theme==="dark"?ui.light:ui.dark}</span></button><select className="language-select" aria-label={ui.language} value={lang} onChange={e=>changeLanguage(e.target.value as Language)}><option value="en" lang="en">EN</option><option value="it" lang="it">IT</option></select></div></div></header>
   <main id="content" className="wrap" tabIndex={-1} ref={main}>
    <p role="status" className="sr">{notice}</p>
    {!storage&&<p className="warning">{ui.notSaved}</p>}
@@ -242,7 +274,7 @@ export default function Builder(){
     </section>
     <button className="primary save" disabled={!ready} onClick={save}>{ui.save}</button>{notice&&<p className="hint">{notice}</p>}
    </>}
-   {viewing&&<RaidOverview list={viewing} lang={lang} onBack={()=>go('archivio')} onEdit={()=>openEditor(viewing)} onCard={setCurrent}/>}
+   {viewing&&<RaidOverview list={viewing} lang={lang} onBack={()=>go('archivio')} onEdit={()=>openEditor(viewing)} onCard={openListCard}/>}
    {tab==='archivio'&&!viewing&&<>
     <div className="hero"><p className="eyebrow">{ui.archiveEyebrow}</p><h1>{ui.archive}</h1><p>{ui.archiveText}</p></div>
     <button className="primary" onClick={()=>openEditor()}>{ui.newList}</button>
@@ -255,13 +287,18 @@ export default function Builder(){
     <a className="ghost creator-link" href={BISHOK_STORE}>{ui.creatorStore}<span aria-hidden="true">&#8599;</span></a>
    </div>
   </footer>
-  <nav aria-label={ui.nav} className="nav"><div>{(Object.entries(modes) as [Tab,string][]).map(([t,n],i)=><button type="button" key={t} aria-current={tab===t?'page':undefined} onClick={()=>go(t)}><i aria-hidden="true">{['⌗','▤','▱'][i]}</i><span>{n}{t==='lista'&&totals.count>0?<b>{totals.count}</b>:null}</span></button>)}</div></nav>
+  <nav aria-label={ui.nav} className="nav"><div>{modes.map(({tab:t,label:n,icon})=><button type="button" key={t} aria-current={tab===t?'page':undefined} onClick={()=>go(t)}><i aria-hidden="true">{icon}</i><span>{n}{t==='lista'&&totals.count>0?<b>{totals.count}</b>:null}</span></button>)}</div></nav>
   <input type="file" accept=".pdf,application/pdf" hidden ref={file} onChange={loadPdf}/>
-  <dialog ref={dialog} onClose={()=>setCurrent(null)} aria-labelledby="card-title" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
-   {current&&<article>
+  <dialog ref={dialog} onClose={closeCard} aria-labelledby="card-title" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
+   {current&&<article className={canBrowse?"swipe-cards":undefined} onTouchStart={beginSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touchStart.current=null;}}>
     <button className="ghost close" onClick={()=>dialog.current?.close()} aria-label={ui.closeCard}>✕</button>
     <p className="eyebrow">{label[current.kind]} / {current.factions.map(f=>factionLabel(lang,f)).join(' · ')}</p>
     <h2 id="card-title">{current.name}</h2>
+    {canBrowse&&<div className="card-browse" role="group" aria-label={ui.browseListCards}>
+     <button type="button" className="ghost" aria-label={ui.previousListCard} aria-disabled={!previous} onClick={()=>{if(previous)setCurrent(previous);}}>&larr;</button>
+     <span role="status" aria-atomic="true"><span className="sr">{current.name}, </span>{fmt.format(cardIndex+1)} / {fmt.format(cardSequence.length)}</span>
+     <button type="button" className="ghost" aria-label={ui.nextListCard} aria-disabled={!next} onClick={()=>{if(next)setCurrent(next);}}>&rarr;</button>
+    </div>}
     <p className="card-meta">{cardStats(current)}{cardStats(current)&&' · '}<span>Cards.pdf, {ui.page} {current.page}</span></p>
     <PublishedCardImage key={current.id} card={current} lang={lang} fallback={pdf?<CardImage key={current.id} card={current} doc={pdf} lang={lang}/>:<p className="hint">{ui.missingArtwork} <button className="inline" onClick={()=>file.current?.click()}>Cards.pdf</button>. {ui.fileLocal}</p>}/>
     {pdfStatus&&!pdf&&<p role="status" className="hint">{ui[pdfStatus]}</p>}

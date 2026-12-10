@@ -126,3 +126,7 @@ figure.art figcaption{margin-top:.45rem}.canvas-scroll{overflow:auto;margin-top:
 .catalog-selection{display:inline-flex;align-items:center;gap:.3rem;max-width:100%;padding:.17rem .45rem;border-radius:4px;background:var(--catalog-picked-badge);color:var(--catalog-picked-badge-text);font-size:.72rem;font-weight:800;line-height:1.35}
 .catalog-card.is-selected .add{border-color:var(--catalog-picked-line);background:var(--catalog-picked-badge);color:var(--catalog-picked-badge-text)}
 @media(forced-colors:active){.catalog-card.is-selected{border:3px solid Highlight;box-shadow:none}.catalog-selection{border:1px solid Highlight;color:CanvasText;background:Canvas}}
+
+.swipe-cards:not(:has(.art.zoom)){touch-action:pan-y pinch-zoom}
+.card-browse{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;margin:.75rem 0;text-align:center;color:var(--muted);font-size:.875rem}
+.card-browse button[aria-disabled=true]{opacity:.5;cursor:default;filter:none}
